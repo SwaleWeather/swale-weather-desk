@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';">
+<title>Swale Weather Desk — Taskbar</title><link rel="stylesheet" href="themes.css"><link rel="stylesheet" href="widget.css">
+<style>*{user-select:none;cursor:pointer}html,body{height:100%;background:transparent;overflow:hidden}</style></head>
+<body><div class="pill" id="pill"></div>
+<script src="common.js"></script><script src="render.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get('id');
+let cfg, st = null, lastW = 0; const pill = document.getElementById('pill');
+function draw() {
+  if (!cfg) return;
+  document.body.className = themeClass(cfg, st) + ' bg-' + cfg.tbBg;
+  document.body.style.cssText = themeStyle(cfg);
+  pill.innerHTML = pillHTML(cfg, st); tickClocks(pill); lastW = pill.offsetWidth; api.pillSize(id, lastW);
+}
+document.body.onclick = () => api.pillClick();
+document.body.oncontextmenu = e => { e.preventDefault(); api.pillMenu(id); };
+(async () => {
+  const c = await api.getConfig(); cfg = c.widgets.find(w => w.id === id); cfg.clock24 = c.global.clock24; st = c.states[id] || null; draw();
+  api.onConfig(v => { cfg = v.widgets.find(w => w.id === id) || cfg; cfg.clock24 = v.global.clock24; draw(); });
+  api.onWeather(s => { st = s; draw(); });
+  setInterval(() => { tickClocks(pill); const w = pill.offsetWidth; if (Math.abs(w - lastW) > 1) { lastW = w; api.pillSize(id, w); } }, 1000);
+})();
+</script></body></html>
